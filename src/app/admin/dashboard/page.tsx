@@ -1,5 +1,13 @@
 import { db } from '@/lib/db';
-import { announcements, news, galleryItems, statistics, staff, videos, achievements } from '@/lib/db/schema';
+import {
+    announcements,
+    news,
+    galleryItems,
+    statistics,
+    staff,
+    videos,
+    achievements,
+} from '@/lib/db/schema';
 import { count } from 'drizzle-orm';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -19,6 +27,8 @@ import {
     UserCheck,
     UserCog,
     Video,
+    MessageCircleQuestion,
+    LayoutDashboard,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -46,6 +56,12 @@ const menuItems = [
         label: 'Struktur Organisasi',
         icon: Network,
         description: 'Kelola bagan dan daftar struktur organisasi sekolah.',
+    },
+    {
+        href: '/admin/curriculum',
+        label: 'Kurikulum',
+        icon: Target,
+        description: 'Kelola informasi dan struktur kurikulum sekolah.',
     },
     {
         href: '/admin/accreditation',
@@ -78,6 +94,13 @@ const menuItems = [
         description: 'Buat pengumuman penting untuk seluruh warga sekolah.',
     },
     {
+        href: '/admin/sispendik',
+        label: 'Sispendig',
+        icon: LayoutDashboard,
+        description:
+            'Kelola data dan laporan dari sistem bank sampah Sispendik.',
+    },
+    {
         href: '/admin/achievements',
         label: 'Prestasi',
         icon: Trophy,
@@ -101,40 +124,49 @@ const menuItems = [
         icon: Phone,
         description: 'Perbarui alamat, email, dan nomor telepon sekolah.',
     },
+    {
+        href: '/admin/faq',
+        label: 'FAQ',
+        icon: MessageCircleQuestion,
+        description: 'Tambah dan kelola pertanyaan yang sering diajukan.',
+    },
 ];
 
 async function getDashboardStats() {
-  const [
-    statsData,
-    newsCount,
-    announcementsCount,
-    galleryCount,
-    achievementsCount,
-    videosCount,
-  ] = await Promise.all([
-    db.select().from(statistics).limit(1),
-    db.select({ value: count() }).from(news),
-    db.select({ value: count() }).from(announcements),
-    db.select({ value: count() }).from(galleryItems),
-    db.select({ value: count() }).from(achievements),
-    db.select({ value: count() }).from(videos),
-  ]);
+    const statsData = await db.select().from(statistics).limit(1);
+    const newsCount = await db.select({ value: count() }).from(news);
+    const announcementsCount = await db
+        .select({ value: count() })
+        .from(announcements);
+    const galleryCount = await db.select({ value: count() }).from(galleryItems);
+    const achievementsCount = await db
+        .select({ value: count() })
+        .from(achievements);
+    const videosCount = await db.select({ value: count() }).from(videos);
 
-  const stats = statsData[0];
+    const stats = statsData[0];
 
-  return {
-    students: stats?.students ?? 0,
-    teachers: stats?.teachers ?? 0,
-    staff: stats?.staff ?? 0,
-    news: newsCount[0].value,
-    announcements: announcementsCount[0].value,
-    gallery: galleryCount[0].value,
-    achievements: achievementsCount[0].value,
-    videos: videosCount[0].value,
-  };
+    return {
+        students: stats?.students ?? 0,
+        teachers: stats?.teachers ?? 0,
+        staff: stats?.staff ?? 0,
+        news: newsCount[0].value,
+        announcements: announcementsCount[0].value,
+        gallery: galleryCount[0].value,
+        achievements: achievementsCount[0].value,
+        videos: videosCount[0].value,
+    };
 }
 
-function StatCard({ title, value, icon: Icon }: { title: string, value: string | number, icon: LucideIcon }) {
+function StatCard({
+    title,
+    value,
+    icon: Icon,
+}: {
+    title: string;
+    value: string | number;
+    icon: LucideIcon;
+}) {
     return (
         <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -145,21 +177,21 @@ function StatCard({ title, value, icon: Icon }: { title: string, value: string |
                 <div className="text-2xl font-bold">{value}</div>
             </CardContent>
         </Card>
-    )
+    );
 }
 
 export default async function AdminDashboardPage() {
     const stats = await getDashboardStats();
 
     const statItems = [
-        { title: "Siswa", value: stats.students, icon: Users },
-        { title: "Guru", value: stats.teachers, icon: UserCheck },
-        { title: "Staf", value: stats.staff, icon: UserCog },
-        { title: "Berita", value: stats.news, icon: Newspaper },
-        { title: "Pengumuman", value: stats.announcements, icon: Megaphone },
-        { title: "Galeri", value: stats.gallery, icon: ImageIcon },
-        { title: "Prestasi", value: stats.achievements, icon: Trophy },
-        { title: "Video", value: stats.videos, icon: Video },
+        { title: 'Siswa', value: stats.students, icon: Users },
+        { title: 'Guru', value: stats.teachers, icon: UserCheck },
+        { title: 'Staf', value: stats.staff, icon: UserCog },
+        { title: 'Berita', value: stats.news, icon: Newspaper },
+        { title: 'Pengumuman', value: stats.announcements, icon: Megaphone },
+        { title: 'Galeri', value: stats.gallery, icon: ImageIcon },
+        { title: 'Prestasi', value: stats.achievements, icon: Trophy },
+        { title: 'Video', value: stats.videos, icon: Video },
     ];
 
     return (
@@ -173,8 +205,8 @@ export default async function AdminDashboardPage() {
                 </p>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                {statItems.map(item => (
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                {statItems.map((item) => (
                     <StatCard key={item.title} {...item} />
                 ))}
             </div>
@@ -184,7 +216,8 @@ export default async function AdminDashboardPage() {
                     Kelola Konten
                 </h2>
                 <p className="mt-2 text-lg text-muted-foreground">
-                    Pilih salah satu menu di bawah ini untuk mengubah konten website.
+                    Pilih salah satu menu di bawah ini untuk mengubah konten
+                    website.
                 </p>
             </div>
 

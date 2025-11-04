@@ -1,13 +1,12 @@
 import { MetadataRoute } from 'next';
 import { getAllNewsIds } from './actions';
+import { getAllWasteNewsIds } from './admin/banksampah/actions';
 
-const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL || 'https://smpn24padang.sch.id';
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://smpn24padang.sch.id';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-    // List of static pages
     const staticRoutes = [
-        '/',
+        '',
         '/achievements',
         '/contact',
         '/gallery',
@@ -15,34 +14,34 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         '/pengumuman',
         '/profile',
         '/profile/accreditation',
+        '/profile/curriculum',
+        '/profile/faculty',
         '/profile/organization-structure',
+        '/profile/past-principals',
         '/profile/uniform',
         '/profile/vision-mission',
+        '/sispendik',
         '/videos',
     ];
 
     const staticUrls = staticRoutes.map((route) => ({
         url: `${siteUrl}${route}`,
         lastModified: new Date(),
-        changeFrequency: 'monthly' as const,
-        priority:
-            route === '/'
-                ? 1
-                : route === '/news' ||
-                  route === '/pengumuman' ||
-                  route === '/gallery' ||
-                  route === '/videos'
-                ? 0.9
-                : 0.8,
     }));
 
+    // Dynamic news articles
     const newsIds = await getAllNewsIds();
-    const newsUrls = newsIds.map((news) => ({
-        url: `${siteUrl}/articles/${news.id}`,
-        lastModified: new Date(),
-        changeFrequency: 'weekly' as const,
-        priority: 0.8,
+    const newsUrls = newsIds.map(item => ({
+        url: `${siteUrl}/news/${item.id}`,
+        lastModified: new Date(), // Or a date from the article if available
     }));
 
-    return [...staticUrls, ...newsUrls];
+    // Dynamic waste news articles
+    const wasteNewsIds = await getAllWasteNewsIds();
+    const wasteNewsUrls = wasteNewsIds.map(item => ({
+        url: `${siteUrl}/articles/${item.id}`,
+        lastModified: new Date(),
+    }));
+
+    return [...staticUrls, ...newsUrls, ...wasteNewsUrls];
 }

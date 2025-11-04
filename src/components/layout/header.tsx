@@ -17,7 +17,6 @@ import * as Collapsible from '@radix-ui/react-collapsible';
 import {
     Home,
     User,
-    BookOpen,
     Trophy,
     Camera,
     Menu,
@@ -28,16 +27,15 @@ import {
     Users,
     Award,
     Network,
-    Wrench,
     MapPin,
     Newspaper,
     Shirt,
-    Swords,
     GraduationCap,
     ShieldCheck,
     Megaphone,
-    Video,
-    RefreshCcw,
+    Recycle,
+    Youtube,
+    YoutubeIcon,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { cn } from '@/lib/utils';
@@ -54,6 +52,8 @@ type HeaderProps = {
 
 export default function Header({ contactInfo }: HeaderProps) {
     const [isSheetOpen, setSheetOpen] = useState(false);
+    const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+    const [pinnedDropdown, setPinnedDropdown] = useState<string | null>(null);
     const pathname = usePathname();
 
     const navLinks = [
@@ -99,7 +99,7 @@ export default function Header({ contactInfo }: HeaderProps) {
             subLinks: [
                 { href: '/news', label: 'Berita', icon: Newspaper },
                 { href: '/pengumuman', label: 'Pengumuman', icon: Megaphone },
-                { href: '/sispendik', label: 'Sispendik', icon: RefreshCcw },
+                { href: '/sispendik', label: 'Sispendig', icon: Recycle },
             ],
         },
         { href: '/achievements', label: 'Prestasi', icon: Trophy },
@@ -109,7 +109,7 @@ export default function Header({ contactInfo }: HeaderProps) {
             icon: Camera,
             subLinks: [
                 { href: '/gallery', label: 'Galeri Foto', icon: Camera },
-                { href: '/videos', label: 'Galeri Video', icon: Video },
+                { href: '/videos', label: 'Galeri Video', icon: YoutubeIcon },
             ],
         },
         { href: '/contact', label: 'Kontak', icon: Phone },
@@ -150,7 +150,7 @@ export default function Header({ contactInfo }: HeaderProps) {
             <div className="container mx-auto flex h-16 items-center px-4">
                 <Link
                     href="/"
-                    className="mr-6 flex flex-shrink-0 items-center gap-2"
+                    className="mr-6 flex flex-shrink-0 items-center gap-2 p-2 rounded-md"
                 >
                     <Image
                         src="/logo.png"
@@ -159,7 +159,7 @@ export default function Header({ contactInfo }: HeaderProps) {
                         height={40}
                         className="h-8 w-auto"
                     />
-                    <span className="font-headline text-xl font-bold text-primary whitespace-nowrap">
+                    <span className="font-headline text-lg md:text-xl font-bold text-primary">
                         SMP Negeri 24 Padang
                     </span>
                 </Link>
@@ -182,55 +182,96 @@ export default function Header({ contactInfo }: HeaderProps) {
                                     pathname.startsWith('/articles'));
 
                             return link.subLinks ? (
-                                <DropdownMenu key={link.href}>
-                                    <DropdownMenuTrigger
-                                        className={cn(
-                                            'relative flex items-center text-base lg:text-lg font-semibold text-muted-foreground transition-colors hover:text-primary focus:outline-none after:absolute after:bottom-[-4px] after:left-0 after:h-[1px] after:w-full after:bg-primary after:transition-transform after:duration-300 after:ease-in-out',
-                                            isDropdownActive
-                                                ? 'text-primary after:scale-x-100'
-                                                : 'after:scale-x-0',
-                                        )}
+                                <div
+                                    className="relative"
+                                    key={link.href}
+                                    onMouseEnter={() =>
+                                        setOpenDropdown(link.href)
+                                    }
+                                    onMouseLeave={() => setOpenDropdown(null)}
+                                >
+                                    <DropdownMenu
+                                        open={
+                                            openDropdown === link.href ||
+                                            pinnedDropdown === link.href
+                                        }
+                                        onOpenChange={(isOpen) => {
+                                            if (!isOpen) {
+                                                if (
+                                                    pinnedDropdown === link.href
+                                                ) {
+                                                    setPinnedDropdown(null);
+                                                }
+                                                if (
+                                                    openDropdown === link.href
+                                                ) {
+                                                    setOpenDropdown(null);
+                                                }
+                                            }
+                                        }}
                                     >
-                                        {link.label}{' '}
-                                        <ChevronDown className="ml-1 h-4 w-4" />
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent className="w-[280px] bg-white rounded-xl shadow-lg p-4">
-                                        {link.subLinks.map((subLink) => {
-                                            const isSubLinkActive =
-                                                pathname === subLink.href;
-                                            return (
-                                                <DropdownMenuItem
-                                                    key={subLink.href}
-                                                    asChild
-                                                    className={cn(
-                                                        'py-3 border-b border-gray-200 last:border-b-0',
-                                                    )}
-                                                >
-                                                    <Link
-                                                        href={subLink.href}
+                                        <DropdownMenuTrigger
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                if (
+                                                    pinnedDropdown === link.href
+                                                ) {
+                                                    setPinnedDropdown(null);
+                                                } else {
+                                                    setPinnedDropdown(
+                                                        link.href,
+                                                    );
+                                                    setOpenDropdown(null);
+                                                }
+                                            }}
+                                            className={cn(
+                                                'flex items-center rounded-md px-3 py-2 text-base lg:text-lg font-semibold transition-colors hover:bg-accent hover:text-accent-foreground focus:outline-none',
+                                                isDropdownActive
+                                                    ? 'font-bold text-foreground'
+                                                    : 'text-muted-foreground',
+                                            )}
+                                        >
+                                            {link.label}{' '}
+                                            <ChevronDown className="ml-1 h-4 w-4" />
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent className="w-[280px] bg-white rounded-xl shadow-lg p-2">
+                                            {link.subLinks.map((subLink) => {
+                                                const isSubLinkActive =
+                                                    pathname === subLink.href;
+                                                return (
+                                                    <DropdownMenuItem
+                                                        key={subLink.href}
+                                                        asChild
                                                         className={cn(
-                                                            'flex items-center gap-3 text-lg font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 rounded-md whitespace-nowrap',
-                                                            isSubLinkActive &&
-                                                                'text-primary',
+                                                            'py-2 border-b border-gray-200 last:border-b-0',
                                                         )}
                                                     >
-                                                        <subLink.icon className="h-5 w-5" />
-                                                        {subLink.label}
-                                                    </Link>
-                                                </DropdownMenuItem>
-                                            );
-                                        })}
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
+                                                        <Link
+                                                            href={subLink.href}
+                                                            className={cn(
+                                                                'flex items-center gap-3 text-base font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 rounded-md px-3 py-2',
+                                                                isSubLinkActive &&
+                                                                    'text-primary',
+                                                            )}
+                                                        >
+                                                            <subLink.icon className="h-5 w-5" />
+                                                            {subLink.label}
+                                                        </Link>
+                                                    </DropdownMenuItem>
+                                                );
+                                            })}
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </div>
                             ) : (
                                 <Link
                                     key={link.href}
                                     href={link.href}
                                     className={cn(
-                                        'relative text-base lg:text-lg font-semibold text-muted-foreground transition-colors after:absolute after:bottom-[-4px] after:left-0 after:h-[2px] after:w-full after:origin-bottom-left after:bg-primary after:transition-transform after:duration-300 after:ease-in-out whitespace-nowrap',
+                                        'relative text-base lg:text-lg font-semibold transition-colors after:absolute after:bottom-[-4px] after:left-0 after:h-[2px] after:w-full after:origin-center after:bg-primary after:transition-transform after:duration-300 after:ease-in-out',
                                         isLinkActive
-                                            ? 'text-primary after:scale-x-100'
-                                            : 'after:scale-x-0 hover:after:scale-x-100 hover:text-green-700',
+                                            ? 'font-bold text-foreground'
+                                            : 'text-muted-foreground after:scale-x-0 hover:text-primary hover:after:scale-x-100',
                                     )}
                                 >
                                     {link.label}
@@ -247,7 +288,11 @@ export default function Header({ contactInfo }: HeaderProps) {
                     <div className="md:hidden">
                         <Sheet open={isSheetOpen} onOpenChange={setSheetOpen}>
                             <SheetTrigger asChild>
-                                <Button variant="ghost" size="icon">
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="z-50"
+                                >
                                     <Menu className="h-6 w-6" />
                                     <span className="sr-only">
                                         Open navigation menu
@@ -271,7 +316,7 @@ export default function Header({ contactInfo }: HeaderProps) {
                                             height={40}
                                             className="h-8 w-auto"
                                         />
-                                        <span className="font-headline text-xl font-bold text-primary whitespace-nowrap">
+                                        <span className="font-headline text-xl font-bold text-primary">
                                             SMP Negeri 24 Padang
                                         </span>
                                     </Link>
@@ -335,7 +380,7 @@ export default function Header({ contactInfo }: HeaderProps) {
                                                                                 )
                                                                             }
                                                                             className={cn(
-                                                                                'flex items-center gap-3 rounded-md p-3 text-lg font-semibold text-foreground hover:bg-accent hover:text-accent-foreground whitespace-nowrap border-b border-gray-200 last:border-b-0',
+                                                                                'flex items-center gap-3 rounded-md p-3 text-lg font-semibold text-foreground hover:bg-accent hover:text-accent-foreground border-b border-gray-200 last:border-b-0',
                                                                                 cleanPathname ===
                                                                                     subLink.href &&
                                                                                     '',

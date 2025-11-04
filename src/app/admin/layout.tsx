@@ -1,50 +1,52 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { signOut } from 'next-auth/react';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import {
-    SidebarProvider,
-    Sidebar,
-    SidebarHeader,
-    SidebarContent,
-    SidebarFooter,
-    SidebarMenu,
-    SidebarMenuItem,
-    SidebarMenuButton,
-    SidebarMenuSub,
-    SidebarMenuSubItem,
-    SidebarMenuSubButton,
-} from '@/components/ui/sidebar';
-import Image from 'next/image';
-import {
-    LayoutDashboard,
-    Newspaper,
-    Trophy,
-    Image as ImageIcon,
-    Users,
-    GalleryHorizontal,
-    Network,
-    Home,
-    Phone,
-    UserCircle,
-    Target,
-    Shirt,
-    Settings,
-    Award,
-    LogOut,
-    Youtube,
-    Menu,
-    MessageCircleQuestion, // Added for FAQ
-} from 'lucide-react';
+import AdminHeader from '@/components/admin-header'; // Import AdminHeader
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
-import * as Collapsible from '@radix-ui/react-collapsible';
-import { useToast } from '@/hooks/use-toast';
-import { motion, AnimatePresence } from 'framer-motion';
-import AdminHeader from '@/components/admin-header'; // Import AdminHeader
+import {
+    Sidebar,
+    SidebarContent,
+    SidebarFooter,
+    SidebarHeader,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+    SidebarMenuSub,
+    SidebarMenuSubButton,
+    SidebarMenuSubItem,
+    SidebarProvider,
+} from '@/components/ui/sidebar';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useToast } from '@/hooks/use-toast';
+import * as Collapsible from '@radix-ui/react-collapsible';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+    Archive,
+    Award,
+    GalleryHorizontal,
+    Home,
+    Image as ImageIcon,
+    LayoutDashboard,
+    LogOut, // Added for FAQ
+    Megaphone,
+    MessageCircleQuestion,
+    MessageSquareTextIcon,
+    Network,
+    Newspaper,
+    Phone,
+    Recycle,
+    Shirt,
+    Target,
+    Trophy,
+    UserCircle,
+    Users,
+    Youtube,
+} from 'lucide-react';
+import { signOut } from 'next-auth/react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
 
 export default function AdminLayout({
     children,
@@ -108,12 +110,21 @@ export default function AdminLayout({
         },
         { href: '/admin/staff', label: 'Guru & Staf', icon: Users },
         {
-            label: 'Publikasi',
+            label: 'Artikel',
             icon: Newspaper,
             subItems: [
-                { href: '/admin/news', label: 'Berita' },
-                { href: '/admin/announcements', label: 'Pengumuman' },
-                { href: '/admin/sispendik', label: 'Sispendik' },
+                { href: '/admin/news', label: 'Berita', icon: Newspaper },
+                {
+                    href: '/admin/announcements',
+                    label: 'Pengumuman',
+                    icon: Megaphone,
+                },
+                { href: '/admin/sispendik', label: 'Sispendig', icon: Recycle },
+                {
+                    href: '/admin/banksampah',
+                    label: 'Bank Sampah',
+                    icon: Archive,
+                },
             ],
         },
         { href: '/admin/achievements', label: 'Prestasi', icon: Trophy },
@@ -131,6 +142,11 @@ export default function AdminLayout({
         },
         { href: '/admin/contact', label: 'Kontak', icon: Phone },
         { href: '/admin/faq', label: 'FAQ', icon: MessageCircleQuestion },
+        {
+            href: '/admin/comments',
+            label: 'Komentar',
+            icon: MessageSquareTextIcon,
+        },
     ];
 
     const [collapsibleOpenStates, setCollapsibleOpenStates] = React.useState<
@@ -180,7 +196,7 @@ export default function AdminLayout({
                                     Admin
                                 </span>
                             </div>
-                            <div className="flex items-center gap-2 pr-4">
+                            <div className="flex items-center gap-2">
                                 <Link
                                     href="/admin/profile"
                                     className="group-data-[state=collapsed]:hidden"
@@ -274,14 +290,23 @@ export default function AdminLayout({
                                                                                     subItem.href
                                                                                 }
                                                                                 onClick={() => {
-                                                                                    if (isMobile) {
-                                                                                        setIsSidebarOpen(false);
+                                                                                    if (
+                                                                                        isMobile
+                                                                                    ) {
+                                                                                        setIsSidebarOpen(
+                                                                                            false,
+                                                                                        );
                                                                                     }
                                                                                 }}
                                                                             >
-                                                                                {
-                                                                                    subItem.label
-                                                                                }
+                                                                                <span className="flex items-center">
+                                                                                    {subItem.icon && (
+                                                                                        <subItem.icon className="mr-2 h-4 w-4" />
+                                                                                    )}
+                                                                                    {
+                                                                                        subItem.label
+                                                                                    }
+                                                                                </span>
                                                                             </SidebarMenuSubButton>
                                                                         </SidebarMenuSubItem>
                                                                     ),

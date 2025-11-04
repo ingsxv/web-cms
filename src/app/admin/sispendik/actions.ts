@@ -1,8 +1,7 @@
 'use server';
-// @ts-nocheck
 
 import { db } from '@/lib/db';
-import { kelas, jenisSampah, sampahKelas } from '@/lib/db/types';
+import { kelas, jenisSampah, sampahKelas, guruSispendik, setoranGuru } from '@/lib/db/schema';
 import { desc, eq, and, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 
@@ -46,6 +45,19 @@ export async function getAllJenisSampah() {
     }
 }
 
+// Guru Actions
+export async function getAllGurus() {
+	try {
+		const data = await db
+			.select()
+			.from(guruSispendik)
+			.orderBy(guruSispendik.namaGuru);
+		return { data };
+	} catch (error) {
+		return { error: 'Failed to fetch guru data' };
+	}
+}
+
 export async function createJenisSampah(data: {
     namaSampah: string;
     hargaPerKg: number;
@@ -55,7 +67,7 @@ export async function createJenisSampah(data: {
             .insert(jenisSampah)
             .values({
                 namaSampah: data.namaSampah,
-                hargaPerKg: data.hargaPerKg.toFixed(2),
+                hargaPerKg: String(data.hargaPerKg),
             })
             .returning();
         revalidatePath('/admin/sispendik');
@@ -77,7 +89,7 @@ export async function updateJenisSampah(
             .update(jenisSampah)
             .set({
                 namaSampah: data.namaSampah,
-                hargaPerKg: data.hargaPerKg.toFixed(2),
+                hargaPerKg: String(data.hargaPerKg),
                 updatedAt: new Date(),
             })
             .where(eq(jenisSampah.id, id))
@@ -149,12 +161,14 @@ export async function createSampahKelas(data: {
     kelasId: number;
     jenisSampahId: number;
     jumlahKg: number;
+    createdAt: Date;
 }) {
     try {
         await db.insert(sampahKelas).values({
             kelasId: data.kelasId,
             jenisSampahId: data.jenisSampahId,
-            jumlahKg: data.jumlahKg.toString(),
+            jumlahKg: String(data.jumlahKg),
+            createdAt: data.createdAt,
         });
         revalidatePath('/admin/sispendik');
         revalidatePath('/sispendik');
@@ -173,7 +187,7 @@ export async function updateSampahKelas(
             .update(sampahKelas)
             .set({
                 jenisSampahId: data.jenisSampahId,
-                jumlahKg: data.jumlahKg.toString(),
+                jumlahKg: String(data.jumlahKg),
             })
             .where(eq(sampahKelas.id, id));
         revalidatePath('/admin/sispendik');
@@ -344,10 +358,11 @@ export async function getClassTotals(month: number, year: number) {
 
 export async function getTotalsSummary(month: number, year: number) {
     try {
-        const data = await db
+        // Get student deposits
+        const studentDeposits = await db
             .select({
-                totalKg: sql<number>`COALESCE(SUM(${sampahKelas.jumlahKg}), 0)`,
-                totalValue: sql<number>`COALESCE(SUM(CAST(${sampahKelas.jumlahKg} AS numeric) * CAST(${jenisSampah.hargaPerKg} AS numeric)), 0)`,
+                jumlahKg: sampahKelas.jumlahKg,
+                hargaPerKg: jenisSampah.hargaPerKg,
             })
             .from(sampahKelas)
             .innerJoin(jenisSampah, eq(sampahKelas.jenisSampahId, jenisSampah.id))
@@ -357,40 +372,113 @@ export async function getTotalsSummary(month: number, year: number) {
                     sql`EXTRACT(YEAR FROM ${sampahKelas.createdAt}) = ${year}`,
                 ),
             );
-        // returns array with single row
-        const row = (data as any[])[0] || { totalKg: 0, totalValue: 0 };
-        return { data: row };
+
+        // Get teacher deposits
+        const teacherDeposits = await db
+            .select({
+                jumlahKg: setoranGuru.jumlahKg,
+                hargaPerKg: jenisSampah.hargaPerKg,
+            })
+            .from(setoranGuru)
+            .innerJoin(jenisSampah, eq(setoranGuru.jenisSampahId, jenisSampah.id))
+            .where(
+                and(
+                    sql`EXTRACT(MONTH FROM ${setoranGuru.createdAt}) = ${month}`,
+                    sql`EXTRACT(YEAR FROM ${setoranGuru.createdAt}) = ${year}`,
+                ),
+            );
+
+        const allDeposits = [...studentDeposits, ...teacherDeposits];
+
+        const totalKg = allDeposits.reduce((acc, row) => acc + Number(row.jumlahKg), 0);
+        const totalValue = allDeposits.reduce((acc, row) => acc + (Number(row.jumlahKg) * Number(row.hargaPerKg)), 0);
+
+        return { data: { totalKg, totalValue } };
+
     } catch (error) {
+        console.error("Error in getTotalsSummary:", error);
         return { error: 'Failed to fetch totals summary' };
     }
 }
 
 export async function getTopWasteTypes(month: number, year: number) {
     try {
-        const data = await db
+        // Get student waste
+        const studentWaste = await db
             .select({
                 wasteType: jenisSampah.namaSampah,
-                totalKg: sql<number>`SUM(${sampahKelas.jumlahKg})`,
-                totalValue: sql<number>`COALESCE(SUM(CAST(${sampahKelas.jumlahKg} AS numeric) * CAST(${jenisSampah.hargaPerKg} AS numeric)), 0)`,
+                jumlahKg: sampahKelas.jumlahKg,
             })
             .from(sampahKelas)
-            .innerJoin(
-                jenisSampah,
-                eq(sampahKelas.jenisSampahId, jenisSampah.id),
-            )
+            .innerJoin(jenisSampah, eq(sampahKelas.jenisSampahId, jenisSampah.id))
+            .where(and(
+                sql`EXTRACT(MONTH FROM ${sampahKelas.createdAt}) = ${month}`,
+                sql`EXTRACT(YEAR FROM ${sampahKelas.createdAt}) = ${year}`
+            ));
+
+        // Get teacher waste
+        const teacherWaste = await db
+            .select({
+                wasteType: jenisSampah.namaSampah,
+                jumlahKg: setoranGuru.jumlahKg,
+            })
+            .from(setoranGuru)
+            .innerJoin(jenisSampah, eq(setoranGuru.jenisSampahId, jenisSampah.id))
+            .where(and(
+                sql`EXTRACT(MONTH FROM ${setoranGuru.createdAt}) = ${month}`,
+                sql`EXTRACT(YEAR FROM ${setoranGuru.createdAt}) = ${year}`
+            ));
+
+        const allWaste = [...studentWaste, ...teacherWaste];
+
+        const aggregated = allWaste.reduce((acc, row) => {
+            const existing = acc.get(row.wasteType);
+            const amount = Number(row.jumlahKg);
+            if (existing) {
+                existing.totalKg += amount;
+            } else {
+                acc.set(row.wasteType, { wasteType: row.wasteType, totalKg: amount });
+            }
+            return acc;
+        }, new Map<string, { wasteType: string, totalKg: number }>());
+
+        const sorted = Array.from(aggregated.values())
+            .sort((a, b) => b.totalKg - a.totalKg)
+            .slice(0, 3);
+
+        const finalData = sorted.map(s => ({ ...s, totalValue: 0 }));
+
+        return { data: finalData };
+
+    } catch (error) {
+        console.error("Error in getTopWasteTypes:", error);
+        return { error: 'Failed to fetch top waste types' };
+    }
+}
+
+export async function getGuruRanking(month: number, year: number) {
+    try {
+        const data = await db
+            .select({
+                guruName: guruSispendik.namaGuru,
+                totalKg: sql<number>`COALESCE(SUM(${setoranGuru.jumlahKg}), 0)`,
+                wasteTypes: sql<string>`STRING_AGG(DISTINCT ${jenisSampah.namaSampah}, ', ')`
+            })
+            .from(setoranGuru)
+            .innerJoin(guruSispendik, eq(setoranGuru.guruId, guruSispendik.id))
+            .innerJoin(jenisSampah, eq(setoranGuru.jenisSampahId, jenisSampah.id))
             .where(
                 and(
-                    sql`EXTRACT(MONTH FROM ${sampahKelas.createdAt}) = ${month}`,
-                    sql`EXTRACT(YEAR FROM ${sampahKelas.createdAt}) = ${year}`,
+                    sql`EXTRACT(MONTH FROM ${setoranGuru.createdAt}) = ${month}`,
+                    sql`EXTRACT(YEAR FROM ${setoranGuru.createdAt}) = ${year}`,
                 ),
             )
-            .groupBy(jenisSampah.namaSampah)
-            .orderBy(desc(sql<number>`SUM(${sampahKelas.jumlahKg})`))
-            .limit(3);
-        
+            .groupBy(guruSispendik.namaGuru)
+            .orderBy(desc(sql<number>`SUM(${setoranGuru.jumlahKg})`));
         return { data };
     } catch (error) {
-        return { error: 'Failed to fetch top waste types' };
+        console.error("Error fetching guru ranking:", error);
+        return { error: 'Failed to fetch guru ranking' };
     }
 }
 
